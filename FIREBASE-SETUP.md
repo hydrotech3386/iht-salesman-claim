@@ -1,78 +1,70 @@
 # Firebase setup for the Salesman Claim App
 
-The app runs on the existing **`iht-invoices`** project, shared with the Invoice Tracker.
+The app runs on the existing **`iht-invoices`** project, shared with the Invoice Tracker. The
+database rules, the migration script and the tests for both apps are in the
+[iht-invoices](https://github.com/hydrotech3386/iht-invoices) repo.
 
-## The sign-in problem — root cause (confirmed)
+## Sign-in
 
-**The app must be served from `https://hydrotech3386.github.io`. It cannot be opened as a
-local file.**
-
-The Firebase API key has **HTTP referrer restrictions** limiting it to the GitHub Pages
-domain. Tested directly against the project's anonymous sign-in endpoint:
-
-| Referer sent | Result |
+| Setting | Must be |
 |---|---|
-| none — what a `file://` page sends | `403 Requests from referer <empty> are blocked` |
-| `https://hydrotech3386.github.io/` | Success, returns a token |
+| Authentication → Sign-in method → **Email/Password** | Enabled |
+| Authentication → Sign-in method → **Anonymous** | Disabled, once everyone has moved over |
+| Realtime Database rules | `database.rules.json` from the iht-invoices repo |
 
-The chain that produced "sign in blocked" / "permission denied":
+After sign-in the app reads `/staff/{auth.uid}`. No record, or a role of `pending` or
+`suspended`, means a clear message and an automatic sign-out.
 
-1. Page opened as a local file → browser sends no referer
-2. Anonymous sign-in rejected by the API key restriction
-3. `auth` is therefore `null`
-4. The database rules are `".read": "auth != null"` → every read denied
-
-Nothing is misconfigured in Firebase. Hosting the app fixes all of it.
-
-### Things that are already correct — do not change them
-
-| | Status |
-|---|---|
-| Anonymous sign-in provider | ✅ Enabled |
-| Database rules | ✅ Root `".read"/".write": "auth != null"` **cascades to every child path**, so `salesmanClaims` and `salesmanLists` are already covered. No rules edit is needed. |
-
-## Fix: host it (also required for phones)
-
-Salesmen cannot open a OneDrive path on their phones, so this has to be hosted regardless.
-Deploy it the same way as the other Hydrotech apps:
-
-```sh
-cd "C:/Users/danie/OneDrive/Claude/Hydrotech/Salesman Claim App"
-git init
-git add index.html README.md FIREBASE-SETUP.md
-git commit -m "Salesman claim app"
-gh repo create hydrotech3386/iht-salesman-claim --public --source=. --push
+```
+staff/{auth.uid}
+  name, email
+  role        management | admin | account | salesman | staff | pending | suspended
+  salesman    the agent name used on invoices and claims
 ```
 
-Then repo **Settings → Pages → Deploy from branch → main / root**. The app appears at
-`https://hydrotech3386.github.io/iht-salesman-claim/`, which matches the allowed referrer,
-and sign-in works with no Firebase changes at all.
+### Adding someone
 
-### Testing on a computer before deploying
+There is no registration in the app. Either run `migration/migrate.js` in the iht-invoices repo
+with a CSV, or in the Firebase Console add the user under Authentication and then add
+`/staff/{their uid}` with the fields above. They set a password with **Forgot password?**.
 
-`npx serve` will **not** work — `http://localhost:…` is a different referer and is also
-blocked. To test locally, add `http://localhost:*` in Google Cloud Console → **APIs &
-Services → Credentials → the browser API key → Application restrictions → Website
-restrictions**. Otherwise just deploy and test on the live URL.
+## What the rules allow
 
-## Storage — not used
+| Path | Who |
+|---|---|
+| `salesmanClaims/{auth.uid}` | That person: read and write |
+| `salesmanClaims` (everyone) | `management` and `admin`: read only |
+| `salesmanLists` | All active staff |
+| `staff/{auth.uid}` | That person: read |
+| `staff` (everyone) | `management` and `admin` |
 
-The app keeps no photos, so Firebase Storage is **not required** and nothing needs enabling.
-Photos exist only in memory while the AI reads them and the salesman confirms, then they are
-dropped. The original paper receipt is the record.
+Claims used to be stored under the old `invoiceUsers` ids. The migration script copies them to
+the new uids and leaves the old ones in place for rollback.
+
+## Hosting
+
+The app must be opened from `https://hydrotech3386.github.io`. The Firebase API key is limited to
+that address, so sign-in fails when `index.html` is opened as a file.
+
+## Testing on a computer
+
+Use the emulators, which need no change to the live project. In the iht-invoices folder:
+
+```sh
+firebase emulators:start --project demo-iht-invoices --only auth,database
+```
+
+Then serve this folder (`python3 -m http.server 8001`) and open
+`http://localhost:8001/?emulator=1`. The switch works only on `localhost` / `127.0.0.1`; other
+ports can be given with `&authPort=…&dbPort=…`.
 
 ## Built-in connection test
 
-The sign-in screen has a **Run connection test** button. It checks each step — secure
-context, Firebase loaded, anonymous sign-in, reading `invoiceUsers` / `appSettings` /
-`salesmanClaims` / `salesmanLists`, and Storage — and prints the raw error code plus the
-specific fix beside whichever one fails. Run it on the deployed URL if anything misbehaves
-later.
+**Run connection test** on the sign-in screen checks that Firebase loads and the database is
+reachable. With an email and password filled in it also checks the account, its staff record, and
+access to its claims and the shared lists, then signs out again. Each failure shows the raw error
+and the fix.
 
-## A note on the rules
+## Storage — not used
 
-The root rule grants every signed-in client read and write across the whole database. That
-predates this app, and it means any salesman can in principle read another's claims (and the
-Invoice Tracker's data). Tightening it means moving off the shared-password scheme to real
-Firebase Auth accounts, where `$uid === auth.uid` becomes enforceable — a change across all
-the apps, not something to bolt onto this one.
+The app keeps no photos, so Firebase Storage is **not required**.
