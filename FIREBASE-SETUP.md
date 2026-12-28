@@ -31,6 +31,13 @@ with a CSV, or in the Firebase Console add the user under Authentication and the
 **Forgot password?** calls the `sendPasswordReset` function (region `asia-southeast1`, code in the
 iht-invoices repo), which emails the link. That function must be deployed for resets to work.
 
+## Photo scanning
+
+The scan buttons call the `claimScanReceipt` function (region `asia-southeast1`, code in
+[functions/](functions/README.md) in this repo). It must be deployed, with its API key set, for
+scanning to work. It counts each person's scans under `/aiRateLimit`, which only functions may touch:
+the rules in the iht-invoices repo must not give the app access to it.
+
 ## What the rules allow
 
 | Path | Who |
@@ -60,6 +67,15 @@ firebase emulators:start --project demo-iht-invoices --only auth,database
 Then serve this folder (`python3 -m http.server 8001`) and open
 `http://localhost:8001/?emulator=1`. The switch works only on `localhost` / `127.0.0.1`; other
 ports can be given with `&authPort=…&dbPort=…`.
+
+To try scanning too, start the emulators from **this** folder instead, with `functions/.env` set up:
+
+```sh
+firebase emulators:start --project demo-iht-invoices --only auth,database,functions
+```
+
+The function must be on port 5001. Scans made this way call the real Claude API. This folder has no
+database rules, so use the iht-invoices folder to test access.
 
 ## Built-in connection test
 

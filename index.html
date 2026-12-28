@@ -10,6 +10,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-functions-compat.js"></script>
 <style>
 :root{
   --bg:#eef1f5; --card:#fff; --ink:#16202b; --muted:#6b7785; --line:#d8dee6;
@@ -210,7 +211,6 @@ body.ro .roflag{display:block}
 .aibtn{width:100%;margin-top:8px;padding:11px;border-radius:10px;border:1.5px solid #7d3c98;
   background:#f6effa;color:#6c3483;font-weight:700;font-size:13.5px}
 .aibtn:disabled{opacity:.55}
-.aioff{opacity:.5}
 .airesult{margin-top:8px;font-size:12.5px;font-weight:600}
 
 /* ---------- toast ---------- */
@@ -340,8 +340,7 @@ table.mil td{height:30px;vertical-align:top}
 
   <div class="card">
     <h2>Touch 'n Go statement</h2>
-    <label class="btn aioff" style="display:block;text-align:center" onclick="aiReady(event)">📷 Scan Touch 'n Go statement<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanTng(this)"></label>
-    <div class="hint">Scanning: Temporarily disabled until moved to a server-side Cloud Function — type the toll charge in per trip.</div>
+    <label class="btn" style="display:block;text-align:center">📷 Scan Touch 'n Go statement<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanTng(this)"></label>
     <div class="hint" style="margin-top:8px">Reads every toll crossing and fills in the exact
       charge on the trip for that date. Reloads and top-ups are ignored.</div>
   </div>
@@ -353,8 +352,7 @@ table.mil td{height:30px;vertical-align:top}
 <section id="tab-parking" class="tab">
   <div class="roflag">Viewing another employee's claim — read only.</div>
   <div class="tot"><span>Parking</span><span class="n" id="parkTot">RM 0.00</span></div>
-  <label class="btn aioff" style="display:block;text-align:center" onclick="aiReady(event)">📷 Scan parking receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('parking',this)"></label>
-  <div class="hint">Scanning: Temporarily disabled until moved to a server-side Cloud Function — use Enter manually.</div>
+  <label class="btn" style="display:block;text-align:center">📷 Scan parking receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('parking',this)"></label>
   <button class="btn sec" style="margin-top:8px" onclick="editRec('parking',null)">✎ Enter manually</button>
   <div id="parkList" style="margin-top:10px"></div>
 </section>
@@ -363,8 +361,7 @@ table.mil td{height:30px;vertical-align:top}
 <section id="tab-fne" class="tab">
   <div class="roflag">Viewing another employee's claim — read only.</div>
   <div class="tot"><span>Foods &amp; Entertainment</span><span class="n" id="fneTot">RM 0.00</span></div>
-  <label class="btn aioff" style="display:block;text-align:center" onclick="aiReady(event)">📷 Scan F&amp;E receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('fne',this)"></label>
-  <div class="hint">Scanning: Temporarily disabled until moved to a server-side Cloud Function — use Enter manually.</div>
+  <label class="btn" style="display:block;text-align:center">📷 Scan F&amp;E receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('fne',this)"></label>
   <button class="btn sec" style="margin-top:8px" onclick="editRec('fne',null)">✎ Enter manually</button>
   <div id="fneList" style="margin-top:10px"></div>
 </section>
@@ -373,8 +370,7 @@ table.mil td{height:30px;vertical-align:top}
 <section id="tab-others" class="tab">
   <div class="roflag">Viewing another employee's claim — read only.</div>
   <div class="tot"><span>Others</span><span class="n" id="othTot">RM 0.00</span></div>
-  <label class="btn aioff" style="display:block;text-align:center" onclick="aiReady(event)">📷 Scan other receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('others',this)"></label>
-  <div class="hint">Scanning: Temporarily disabled until moved to a server-side Cloud Function — use Enter manually.</div>
+  <label class="btn" style="display:block;text-align:center">📷 Scan other receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('others',this)"></label>
   <button class="btn sec" style="margin-top:8px" onclick="editRec('others',null)">✎ Enter manually</button>
   <div id="othList" style="margin-top:10px"></div>
 </section>
@@ -821,6 +817,9 @@ function dropShots(){
   shots=[];
 }
 
+const b64 = blob => new Promise((res,rej)=>{ const r=new FileReader();
+  r.onload=()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(blob); });
+
 /* ---------------- image handling ---------------- */
 async function shrink(file,max=1500,q=.75){
   if(!file.type.startsWith('image/')) return file;
@@ -964,19 +963,21 @@ function editTrip(id){
       <div class="tot" style="margin:2px 0 10px"><span>Trip distance</span><span class="n" id="e_km">0 km</span></div>
       <div class="row">
         <div style="flex:1;min-width:0">
-          <label class="aibtn aioff" style="display:block;text-align:center" onclick="aiReady(event)">✨ Read start
+          <label class="aibtn" style="display:block;text-align:center">✨ Read start
             <input type="file" accept="image/*" style="display:none" onchange="readOdo('start',this)"></label>
           <div class="airesult" id="odo-start"></div>
           <div class="thumbs" id="ph-start"></div>
         </div>
         <div style="flex:1;min-width:0">
-          <label class="aibtn aioff" style="display:block;text-align:center" onclick="aiReady(event)">✨ Read end
+          <label class="aibtn" style="display:block;text-align:center">✨ Read end
             <input type="file" accept="image/*" style="display:none" onchange="readOdo('end',this)"></label>
           <div class="airesult" id="odo-end"></div>
           <div class="thumbs" id="ph-end"></div>
         </div>
       </div>
-      <div class="hint">Reading the odometer from a photo: ${AI_NOTICE} — type the numbers in.</div>
+      <div class="hint">Photograph the odometer when you set off and again when you get back —
+        each button fills only its own box. Always check the number against the photo,
+        you are signing for it.</div>
     </div>
 
     <div class="card">
@@ -1048,20 +1049,34 @@ function rmVisit(i){
    AI ODOMETER READING
    Reads the number off an odometer photo so the salesman doesn't key it in.
    ===================================================================== */
-const AI_NOTICE = 'Temporarily disabled until moved to a server-side Cloud Function';
-/* TODO: every AI feature here (odometer, receipts, Touch 'n Go) needs the Claude
-   API key, which must not reach the browser. Move the call to a server-side Cloud
-   Function, make askClaude() call it, then set AI_ENABLED to true and remove the
-   "aioff" classes and notices. The prompts, schemas and review screens are ready. */
-const AI_ENABLED = false;
-/* On every scan button: stops the camera / file picker opening while AI is off. */
-function aiReady(ev){
-  if(AI_ENABLED) return;
-  ev.preventDefault();
-  toast(AI_NOTICE);
+
+/* ---------- shared call ----------
+   The photos go to the claimScanReceipt Cloud Function (functions/ in this repo), which holds
+   the API key. It also holds its own copy of every prompt, schema and token limit, so those
+   arguments are not sent: "task" says which ones to use. Keep the two copies the same. */
+async function askClaude(shotList, prompt, schema, maxTokens, task){
+  const images=[];
+  for(const s of shotList.slice(0,8))
+    images.push({ mediaType:s.type, dataBase64: await b64(s.blob) });
+  if(!images.length) throw new Error('No photos to read.');
+
+  const fns=firebase.app().functions('asia-southeast1');
+  if(emulatorConfig()) fns.useEmulator('127.0.0.1', 5001);
+  try{
+    const res=await fns.httpsCallable('claimScanReceipt',{timeout:120000})({ ...task, images });
+    return res.data;
+  }catch(e){ throw new Error(scanErrorText(e)); }
 }
-async function askClaude(shotList, prompt, schema, maxTokens){
-  throw new Error(AI_NOTICE);
+/* The function's own messages are shown as they are. Failures that never reached it carry
+   only a code such as "internal". */
+function scanErrorText(e){
+  const code=String((e&&e.code)||'').replace('functions/',''), msg=(e&&e.message)||'';
+  if(msg && msg.toLowerCase().replace(/[ _]/g,'-')!==code) return msg;
+  switch(code){
+    case 'unauthenticated':   return 'Please sign in again';
+    case 'deadline-exceeded': return 'The AI took too long to answer — try again';
+  }
+  return 'Could not reach the scanning service — check your connection and try again';
 }
 
 /* =====================================================================
@@ -1114,7 +1129,7 @@ async function scanReceipts(cat, inp){
   if(!added.length) return;
   openScanning(added.length);
   try{
-    const parsed = await askClaude(added, receiptPrompt(cat), RECEIPT_SCHEMA, 4000);
+    const parsed = await askClaude(added, receiptPrompt(cat), RECEIPT_SCHEMA, 4000, {kind:'receipt', category:cat});
     const rows=(parsed.receipts||[]).map(r=>({
       date: /^\d{4}-\d{2}-\d{2}$/.test(r.date||'') ? r.date : defaultDate(),
       amount: Number(r.amount)||'',
@@ -1250,7 +1265,7 @@ async function scanTng(inp){
   if(!added.length) return;
   openScanning(added.length);
   try{
-    const parsed = await askClaude(added, TNG_PROMPT, TNG_SCHEMA, 8000);
+    const parsed = await askClaude(added, TNG_PROMPT, TNG_SCHEMA, 8000, {kind:'tng'});
     const rows=(parsed.transactions||[])
       .filter(r=>Number(r.amount)>0 && /^\d{4}-\d{2}-\d{2}$/.test(r.date||''))
       .sort((a,b)=>a.date.localeCompare(b.date));
@@ -1443,7 +1458,7 @@ async function readOdo(which, inp){
 
   out.innerHTML='⏳ Reading…';
   try{
-    const parsed=await askClaude([shot], ODO_PROMPT, ODO_SCHEMA, 2000);
+    const parsed=await askClaude([shot], ODO_PROMPT, ODO_SCHEMA, 2000, {kind:'odometer'});
     const r=(parsed.readings||[]).filter(x=>Number.isFinite(x.km)&&x.km>0)[0];
     if(!r){
       out.innerHTML='<span style="color:var(--warn)">Couldn\'t read it'+
