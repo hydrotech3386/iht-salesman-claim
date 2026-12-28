@@ -182,6 +182,8 @@ nav button .bdg{position:absolute;transform:translate(14px,-4px);background:var(
 .authbox .f{margin-bottom:12px}
 #authErr{font-size:13px;font-weight:600;color:var(--err);min-height:18px;margin-bottom:8px}
 #authErr.wait{color:var(--warn)}
+#authErr.okmsg{color:var(--ok)}
+.linkbtn{display:block;width:100%;background:none;border:0;padding:12px 0 6px;color:var(--brand);font-size:13.5px;font-weight:600}
 .syncbar{display:flex;align-items:center;gap:6px;font-size:11px;padding:4px 0 0;color:rgba(255,255,255,.85);cursor:pointer}
 .dot{width:7px;height:7px;border-radius:50%;background:#8fdca8;flex:none}
 .dot.off{background:#f0a04b}
@@ -208,6 +210,7 @@ body.ro .roflag{display:block}
 .aibtn{width:100%;margin-top:8px;padding:11px;border-radius:10px;border:1.5px solid #7d3c98;
   background:#f6effa;color:#6c3483;font-weight:700;font-size:13.5px}
 .aibtn:disabled{opacity:.55}
+.aioff{opacity:.5}
 .airesult{margin-top:8px;font-size:12.5px;font-weight:600}
 
 /* ---------- toast ---------- */
@@ -291,11 +294,12 @@ table.mil td{height:30px;vertical-align:top}
     <div class="f"><label>Password</label>
       <input id="loginPass" type="password" autocomplete="current-password"></div>
     <div id="authErr"></div>
-    <button class="btn" onclick="doLogin()">Sign In</button>
+    <button class="btn" id="loginBtn" onclick="doLogin()">Sign In</button>
+    <button class="linkbtn" id="forgotLink" onclick="forgotPassword()">Forgot password?</button>
     <button class="btn gry" style="margin-top:8px" onclick="runDiag()">Run connection test</button>
     <div id="diag"></div>
-    <div class="hint" style="margin-top:12px">Use the same login as the Invoice Tracker.
-      Contact your admin if your account is not active.</div>
+    <div class="hint" style="margin-top:12px">Use the same login as the Invoice Tracker.<br>
+      Need an account? Contact your administrator.</div>
   </div>
 </div>
 
@@ -336,7 +340,8 @@ table.mil td{height:30px;vertical-align:top}
 
   <div class="card">
     <h2>Touch 'n Go statement</h2>
-    <label class="btn" style="display:block;text-align:center">📷 Scan Touch 'n Go statement<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanTng(this)"></label>
+    <label class="btn aioff" style="display:block;text-align:center" onclick="aiReady(event)">📷 Scan Touch 'n Go statement<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanTng(this)"></label>
+    <div class="hint">Scanning: Temporarily disabled until moved to a server-side Cloud Function — type the toll charge in per trip.</div>
     <div class="hint" style="margin-top:8px">Reads every toll crossing and fills in the exact
       charge on the trip for that date. Reloads and top-ups are ignored.</div>
   </div>
@@ -348,7 +353,8 @@ table.mil td{height:30px;vertical-align:top}
 <section id="tab-parking" class="tab">
   <div class="roflag">Viewing another employee's claim — read only.</div>
   <div class="tot"><span>Parking</span><span class="n" id="parkTot">RM 0.00</span></div>
-  <label class="btn" style="display:block;text-align:center">📷 Scan parking receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('parking',this)"></label>
+  <label class="btn aioff" style="display:block;text-align:center" onclick="aiReady(event)">📷 Scan parking receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('parking',this)"></label>
+  <div class="hint">Scanning: Temporarily disabled until moved to a server-side Cloud Function — use Enter manually.</div>
   <button class="btn sec" style="margin-top:8px" onclick="editRec('parking',null)">✎ Enter manually</button>
   <div id="parkList" style="margin-top:10px"></div>
 </section>
@@ -357,7 +363,8 @@ table.mil td{height:30px;vertical-align:top}
 <section id="tab-fne" class="tab">
   <div class="roflag">Viewing another employee's claim — read only.</div>
   <div class="tot"><span>Foods &amp; Entertainment</span><span class="n" id="fneTot">RM 0.00</span></div>
-  <label class="btn" style="display:block;text-align:center">📷 Scan F&amp;E receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('fne',this)"></label>
+  <label class="btn aioff" style="display:block;text-align:center" onclick="aiReady(event)">📷 Scan F&amp;E receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('fne',this)"></label>
+  <div class="hint">Scanning: Temporarily disabled until moved to a server-side Cloud Function — use Enter manually.</div>
   <button class="btn sec" style="margin-top:8px" onclick="editRec('fne',null)">✎ Enter manually</button>
   <div id="fneList" style="margin-top:10px"></div>
 </section>
@@ -366,7 +373,8 @@ table.mil td{height:30px;vertical-align:top}
 <section id="tab-others" class="tab">
   <div class="roflag">Viewing another employee's claim — read only.</div>
   <div class="tot"><span>Others</span><span class="n" id="othTot">RM 0.00</span></div>
-  <label class="btn" style="display:block;text-align:center">📷 Scan other receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('others',this)"></label>
+  <label class="btn aioff" style="display:block;text-align:center" onclick="aiReady(event)">📷 Scan other receipts<input type="file" accept="image/*" capture="environment" multiple style="display:none" onchange="scanReceipts('others',this)"></label>
+  <div class="hint">Scanning: Temporarily disabled until moved to a server-side Cloud Function — use Enter manually.</div>
   <button class="btn sec" style="margin-top:8px" onclick="editRec('others',null)">✎ Enter manually</button>
   <div id="othList" style="margin-top:10px"></div>
 </section>
@@ -417,8 +425,8 @@ table.mil td{height:30px;vertical-align:top}
    ===================================================================== */
 
 /* ---------------------------------------------------------------------
-   Firebase — shares the Invoice Tracker project so salesmen sign in with
-   the accounts they already have (invoiceUsers + sha256, anonymous auth).
+   Firebase — shares the Invoice Tracker project, so staff sign in with the
+   same Firebase Email/Password account. Roles live at /staff/{auth.uid}.
    --------------------------------------------------------------------- */
 const FB_CONFIG = {
   apiKey: "AIzaSyCRJyLXrXU1JHGShakndrHl_xM63CK9E5k",
@@ -429,12 +437,12 @@ const FB_CONFIG = {
   messagingSenderId: "1071483045703",
   appId: "1:1071483045703:web:e80104a6ca2efe340aae62"
 };
-const DB_ROOT   = 'salesmanClaims';   // per-user claim data
+const DB_ROOT   = 'salesmanClaims';   // per-user claim data, keyed by Firebase Auth uid
 const LIST_ROOT = 'salesmanLists';    // shared customer / area master lists
 
-let fb = { ready:false, db:null, users:null };
+let fb = { ready:false, db:null, staff:null };
 let session = null;                   // {uid,name,email,role,salesman}
-let authFail = null;                  // why anonymous auth failed, if it did
+let authBusy = false;                 // a sign-in is running: ignore auth-state events
 let connected = false;                // RTDB socket state
 let pushErr = null;                   // last write failure, if any
 let viewUid = null;                   // whose claims are on screen (management)
@@ -499,36 +507,53 @@ function migrate(){
     });
   });
 }
-let saveT;
+let saveT, unsaved=false;
 function save(){
   if(readOnly) return;
+  unsaved=true;
   clearTimeout(saveT);
-  saveT=setTimeout(()=>{
-    try{ localStorage.setItem(cacheKey(), JSON.stringify(S)); }
-    catch(e){ /* cache is best-effort; the cloud copy is authoritative */ }
-    pushCloud();
-  },250);
+  saveT=setTimeout(()=>{ cacheLocal(); pushCloud(); },250);
+}
+function cacheLocal(){
+  try{ localStorage.setItem(cacheKey(), JSON.stringify(S)); }
+  catch(e){ /* cache is best-effort; the cloud copy is authoritative */ }
+}
+/* Send a waiting edit now. Must run before S is swapped for someone else's
+   claim, or the delayed write would store their figures under this account. */
+function flushSave(){
+  clearTimeout(saveT); clearTimeout(cloudT);
+  if(!unsaved||readOnly) return;
+  cacheLocal(); pushNow();
 }
 function cacheKey(){ return LS + (session ? ':'+session.uid : ''); }
 
 /* =====================================================================
-   AUTH — mirrors the Invoice Tracker: anonymous Firebase auth, then match
-   email + sha256(password) against the shared `invoiceUsers` table.
+   AUTH — Firebase Email/Password, same accounts as the Invoice Tracker.
+   After sign-in the person's record is read from /staff/{auth.uid}. There is
+   no self-registration: accounts are created by an administrator.
    ===================================================================== */
-/* crypto.subtle only exists in a secure context (https:// or localhost). Opened
-   straight off the disk as file:// it is undefined, and any fallback hash would
-   never match the real SHA-256 stored against the account — so the honest thing
-   is to refuse and say why, not to show "invalid password". */
-function secureOk(){ return !!(window.crypto && window.crypto.subtle); }
-async function sha256(str){
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+const VALID_ROLES = ['management','admin','account','salesman','staff'];
+/* Local testing only: http://localhost/…?emulator=1 (or 127.0.0.1) talks to the
+   Firebase emulators, using a demo project so the live one is never contacted.
+   Ports can be changed with &authPort= and &dbPort=. Null everywhere else. */
+function emulatorConfig(){
+  if(location.hostname!=='localhost' && location.hostname!=='127.0.0.1') return null;
+  const q=new URLSearchParams(location.search);
+  if(q.get('emulator')!=='1') return null;
+  return { authPort:Number(q.get('authPort'))||9099, dbPort:Number(q.get('dbPort'))||9000,
+           app:{ apiKey:'demo-key', projectId:'demo-iht-invoices',
+                 databaseURL:'https://demo-iht-invoices-default-rtdb.firebaseio.com' } };
 }
 function initFirebase(){
   try{
-    firebase.initializeApp(FB_CONFIG);
+    const emu=emulatorConfig();
+    firebase.initializeApp(emu?emu.app:FB_CONFIG);
+    if(emu){
+      firebase.auth().useEmulator('http://127.0.0.1:'+emu.authPort, {disableWarnings:true});
+      firebase.database().useEmulator('127.0.0.1', emu.dbPort);
+    }
     fb.db      = firebase.database();
-    fb.users   = fb.db.ref('invoiceUsers');
+    fb.staff   = fb.db.ref('staff');
     fb.ready   = true;
     fb.db.ref('.info/connected').on('value', s=>{
       connected = !!s.val();
@@ -544,9 +569,8 @@ function syncDetail(){
   const bits=[
     'Connection: '+(connected?'online':'offline'),
     'Signed in to Firebase: '+((fb.ready&&firebase.auth().currentUser)?'yes':'no'),
-    authFail ? 'Sign-in problem: '+authFail : null,
     pushErr  ? 'Last save error: '+pushErr  : null,
-    (!authFail&&!pushErr&&connected) ? 'Everything is saving normally.' : null
+    (!pushErr&&connected) ? 'Everything is saving normally.' : null
   ].filter(Boolean);
   alert(bits.join('\n'));
 }
@@ -555,135 +579,150 @@ function setSync(state,msg){
   d.className='dot'+(state==='off'?' off':state==='err'?' err':'');
   t.textContent = msg || (state==='ok'?'Synced':state==='off'?'Offline — changes saved on this phone':'Sync error');
 }
+function authMsg(text, cls){ const el=$('#authErr'); el.className=cls||''; el.textContent=text||''; }
+function authErrorText(e){
+  switch(e&&e.code){
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':         return 'Invalid email or password.';
+    case 'auth/invalid-email':          return 'That email address is not valid.';
+    case 'auth/user-disabled':          return 'This account has been disabled. Contact your admin.';
+    case 'auth/too-many-requests':      return 'Too many attempts. Wait a few minutes, or reset your password.';
+    case 'auth/network-request-failed': return 'No connection. Check your internet and try again.';
+    case 'auth/operation-not-allowed':  return 'Email sign-in is not enabled for this project yet. Contact your admin.';
+  }
+  return '❌ '+((e&&e.message)||'Something went wrong.');
+}
+/* Why this staff record may not use the app, or null if it may. */
+function staffProblem(u){
+  if(!u) return 'Your login works, but no staff record is set up for it. Contact your admin.';
+  const role=String(u.role||'').toLowerCase();
+  if(role==='pending')   return 'Account pending. Contact your admin to activate it.';
+  if(role==='suspended') return 'This account has been suspended. Contact your admin.';
+  if(!VALID_ROLES.includes(role)) return 'This account has no valid role. Contact your admin.';
+  return null;
+}
+function readStaff(uid){
+  return Promise.race([
+    fb.staff.child(uid).once('value').then(s=>s.val()),
+    new Promise((_,rej)=>setTimeout(()=>rej(new Error('Firebase did not respond. Check your connection and try again.')),10000))
+  ]);
+}
+function setSession(authUser, u){
+  session={ uid:authUser.uid, name:u.name||authUser.email, email:authUser.email||u.email||'',
+            role:u.role.toLowerCase(), salesman:u.salesman||u.name||null };
+  /* Only used to reopen the app without signal; the rules check the real record. */
+  sessionStorage.setItem('iht_claim_session', JSON.stringify(session));
+}
 async function doLogin(){
-  const err=$('#authErr');
+  if(authBusy) return;
   const email=$('#loginEmail').value.trim().toLowerCase();
   const pass =$('#loginPass').value;
-  err.className=''; err.textContent='';
-  if(!email||!pass){ err.textContent='Enter your email and password.'; return; }
-  if(!fb.ready){ err.textContent='Not connected. Hard-refresh the page and try again.'; return; }
-  if(!secureOk()){ showInsecureHelp(); return; }
+  authMsg('');
+  if(!email||!pass){ authMsg('Enter your email and password.'); return; }
+  if(!fb.ready){ authMsg('Not connected. Hard-refresh the page and try again.'); return; }
+  authBusy=true;
+  authMsg('⏳ Signing in…','wait');
   try{
-    /* Sign in anonymously FIRST — the database rules require it. Never swallow
-       this error: without it the invoiceUsers read below fails as a confusing
-       "permission denied" instead of naming the real problem. */
-    /* Anonymous auth is best-effort: the Invoice Tracker runs the same way and
-       tolerates it failing, so we must too. We only remember WHY it failed, to
-       explain a permission error further down instead of guessing. */
-    err.className='wait'; err.textContent='⏳ Connecting…';
-    if(!firebase.auth().currentUser){
-      try{ await firebase.auth().signInAnonymously(); authFail=null; }
-      catch(ae){ authFail=ae&&ae.code||ae.message||'unknown';
-                 console.warn('anonymous auth unavailable:', authFail); }
-    }
-    err.className='wait'; err.textContent='⏳ Verifying…';
-    const hash = await sha256(pass);
-    const snap = await fb.users.once('value').catch(de=>{ throw de; });
-    err.className='';
-    const users = snap.val()||{};
-    const hit = Object.entries(users).find(([,u]) =>
-      (u.email||u.username||'').toLowerCase()===email && u.passwordHash===hash);
-    if(!hit){ err.textContent='Invalid email or password.'; $('#loginPass').value=''; return; }
-    const [uid,user]=hit;
-    const role=(user.role||'').toLowerCase();
-    if(role==='pending')   { err.textContent='Account pending. Contact your admin to activate it.'; return; }
-    if(role==='suspended') { err.textContent='This account has been suspended. Contact your admin.'; return; }
-    session={ uid, name:user.name||user.username||email, email, role,
-              salesman:user.salesman||user.name||null };
-    sessionStorage.setItem('iht_claim_session', JSON.stringify(session));
-    await startApp();
+    const cred=await firebase.auth().signInWithEmailAndPassword(email,pass);
+    const u=await readStaff(cred.user.uid);
+    const problem=staffProblem(u);
+    if(problem){ await firebase.auth().signOut().catch(()=>{}); authMsg(problem); return; }
+    setSession(cred.user,u);
+    authMsg('');
+    $('#loginPass').value='';
   }catch(e){
-    err.className='';
-    console.error('login failed', e);
-    const m=(e&&(e.code||e.message)||'')+'';
-    if(/permission|PERMISSION_DENIED/i.test(m)){
-      if(authFail==='auth/admin-restricted-operation' || authFail==='auth/operation-not-allowed')
-        err.innerHTML='Permission denied — and anonymous sign-in is switched off, so the '+
-          'app has no identity the rules can accept.<br><br><b>Admin, do either one:</b><br>'+
-          '• Firebase Console → Authentication → Sign-in method → <b>Anonymous → Enable</b>, or<br>'+
-          '• make the <code>salesmanClaims</code> / <code>salesmanLists</code> rules not require '+
-          '<code>auth</code>.<br>See FIREBASE-SETUP.md.';
-      else
-        err.innerHTML='Database permission denied reading the staff list.<br>'+
-          'Admin: allow <code>invoiceUsers</code> to be read, and allow read/write on '+
-          '<code>salesmanClaims</code> and <code>salesmanLists</code>. See FIREBASE-SETUP.md.';
-    }
-    else err.textContent='❌ '+(e.message||m)+(authFail?' (auth: '+authFail+')':'');
+    console.warn('sign-in failed', (e&&e.code)||e);
+    await firebase.auth().signOut().catch(()=>{});
+    authMsg(authErrorText(e));
+    return;
+  }finally{ authBusy=false; $('#loginPass').value=''; }
+  await startApp();
+}
+async function forgotPassword(){
+  const email=$('#loginEmail').value.trim().toLowerCase();
+  if(!email){ authMsg('Enter your email address above first, then tap "Forgot password?" again.');
+              $('#loginEmail').focus(); return; }
+  if(!fb.ready){ authMsg('Not connected. Hard-refresh the page and try again.'); return; }
+  const btn=$('#forgotLink'); btn.disabled=true;
+  authMsg('⏳ Sending…','wait');
+  /* Same answer whether or not the account exists, so this cannot be used to
+     find out who works here. */
+  const sent='✓ If '+email+' has an account, a password reset email is on its way. Check your inbox and spam folder.';
+  try{
+    await firebase.auth().sendPasswordResetEmail(email);
+    authMsg(sent,'okmsg');
+  }catch(e){
+    if(e&&e.code==='auth/user-not-found') authMsg(sent,'okmsg');
+    else authMsg(authErrorText(e));
   }
+  btn.disabled=false;
 }
 /* =====================================================================
    CONNECTION TEST — checks each link in the chain and names the exact fix
    for whichever one fails, instead of guessing from a generic error.
    ===================================================================== */
 const DIAG_FIX = {
-  secure:  'Serve the app over http/https (GitHub Pages, or <code>npx serve</code>). Browsers disable password hashing on plain files.',
+  file:    'Open the app at its web address, not as a file on this computer.',
   sdk:     'The Firebase scripts did not load. Check the internet connection, then hard-refresh (Ctrl+Shift+R).',
-  anon:    'Firebase Console → Authentication → Sign-in method → enable <b>Anonymous</b>. If it is already on, the API key may be restricted: Google Cloud Console → APIs &amp; Services → Credentials → your Browser key → Application restrictions.',
-  users:   'Realtime Database → Rules: allow <code>invoiceUsers</code> to be read.',
-  claims:  'Realtime Database → Rules: add <code>salesmanClaims</code> with read and write. See FIREBASE-SETUP.md step 1.',
-  lists:   'Realtime Database → Rules: add <code>salesmanLists</code> with read and write. See FIREBASE-SETUP.md step 1.',
-  settings:'Realtime Database → Rules: allow <code>appSettings</code> to be read (only needed for AI odometer reading).',
+  net:     'The database could not be reached. Check the internet connection or company firewall.',
+  signin:  'Check the email and password, or use "Forgot password?".',
+  staff:   'Admin: this account needs a record at <code>/staff/{uid}</code> with an active role. See FIREBASE-SETUP.md.',
+  claims:  'Admin: publish <code>database.rules.json</code> from the iht-invoices repo. See FIREBASE-SETUP.md.',
+  lists:   'Admin: publish <code>database.rules.json</code> from the iht-invoices repo. See FIREBASE-SETUP.md.',
 };
 async function runDiag(){
+  if(authBusy) return;
   const box=$('#diag');
   const rows=[];
-  const put=(k,label,ok,detail)=>{
-    rows.push({k,label,ok,detail});
+  let tail='<div>⏳ Testing…</div>';
+  const draw=()=>{
     box.innerHTML='<div style="margin-top:12px;font-size:12.5px;line-height:1.5">'+rows.map(r=>
       `<div style="margin-bottom:6px"><b style="color:${r.ok?'var(--ok)':'var(--err)'}">${r.ok?'✓':'✗'}</b> ${esc(r.label)}`
       + (r.ok?'':`<div style="color:var(--err);font-size:11.5px;margin:2px 0 0 14px">${esc(r.detail||'')}</div>`
              + `<div style="font-size:11.5px;margin:3px 0 0 14px;color:var(--muted)">${DIAG_FIX[r.k]||''}</div>`)
-      + '</div>').join('')+'</div>';
+      + '</div>').join('')+tail+'</div>';
   };
-  box.innerHTML='<div style="margin-top:12px;font-size:12.5px">⏳ Testing…</div>';
-
-  put('secure', 'Secure context (password hashing available)', secureOk(), 'Page opened as a plain file');
-  put('sdk', 'Firebase connected', fb.ready, 'Firebase did not initialise');
-  if(!fb.ready) return;
-
-  let anonOk=false, anonErr='';
-  try{
-    if(!firebase.auth().currentUser) await firebase.auth().signInAnonymously();
-    anonOk=!!firebase.auth().currentUser;
-  }catch(e){ anonErr=(e&&e.code)||e.message||'failed'; }
-  put('anon','Anonymous sign-in', anonOk, anonErr);
-
-  const probeRead = async (key,label,path)=>{
-    try{ await fb.db.ref(path).limitToFirst(1).once('value'); put(key,label,true); return true; }
-    catch(e){ put(key,label,false,(e&&e.code)||e.message||'denied'); return false; }
+  const put=(k,label,ok,detail)=>{ rows.push({k,label,ok,detail}); draw(); return ok; };
+  const step=async (k,label,fn)=>{
+    try{ await fn(); return put(k,label,true); }
+    catch(e){ return put(k,label,false,(e&&(e.code||e.message))||'failed'); }
   };
-  await probeRead('users','Read staff list (invoiceUsers)','invoiceUsers');
-  await probeRead('settings','Read app settings (AI key)','appSettings');
-  await probeRead('claims','Read claims (salesmanClaims)',DB_ROOT);
-
-  try{
-    await fb.db.ref(DB_ROOT+'/__diag').set({t:Date.now()});
-    await fb.db.ref(DB_ROOT+'/__diag').remove();
-    put('claims','Write claims (salesmanClaims)',true);
-  }catch(e){ put('claims','Write claims (salesmanClaims)',false,(e&&e.code)||e.message||'denied'); }
-
-  try{
-    await fb.db.ref(LIST_ROOT).once('value');
-    put('lists','Read shared name lists (salesmanLists)',true);
-  }catch(e){ put('lists','Read shared name lists (salesmanLists)',false,(e&&e.code)||e.message||'denied'); }
-
-}
-
-function showInsecureHelp(){
-  const err=$('#authErr');
-  err.className='';
-  err.innerHTML='This app must be opened over <b>http</b> or <b>https</b>, not straight '+
-    'from the file. Browsers disable the password-hashing needed to sign in when a page '+
-    'is opened as a file.<br><br>Put it on GitHub Pages like the other apps, or run '+
-    '<code>npx serve</code> in this folder and open the localhost address it prints.';
+  draw();
+  put('file','Opened from a web address', location.protocol!=='file:', 'Page opened as a plain file');
+  if(put('sdk','Firebase loaded', fb.ready, 'Firebase did not initialise')){
+    for(let i=0;i<20&&!connected;i++) await new Promise(r=>setTimeout(r,250));
+    put('net','Database reachable', connected, 'No connection after 5 seconds');
+    const email=$('#loginEmail').value.trim().toLowerCase(), pass=$('#loginPass').value;
+    if(!email||!pass){
+      tail='<div class="hint">Type your email and password above and run the test again to check your account as well.</div>';
+      draw(); return;
+    }
+    authBusy=true;
+    try{
+      let uid;
+      if(await step('signin','Email / password accepted', async()=>{
+        uid=(await firebase.auth().signInWithEmailAndPassword(email,pass)).user.uid; })){
+        await step('staff','Staff record active', async()=>{
+          const p=staffProblem(await readStaff(uid)); if(p) throw new Error(p); });
+        await step('claims','Read own claims', ()=>fb.db.ref(DB_ROOT+'/'+uid).once('value'));
+        await step('lists','Read shared name lists', ()=>fb.db.ref(LIST_ROOT).once('value'));
+        await firebase.auth().signOut().catch(()=>{});
+      }
+    }finally{ authBusy=false; }
+  }
+  tail=''; draw();
 }
 function logout(){
+  flushSave();
   sessionStorage.removeItem('iht_claim_session');
-  location.reload();
+  const done=()=>location.reload();
+  if(fb.ready) firebase.auth().signOut().then(done,done); else done();
 }
 
 /* =====================================================================
-   CLOUD SYNC — claim data lives at salesmanClaims/{uid}; the local copy is
+   CLOUD SYNC — claim data lives at salesmanClaims/{auth.uid}; the local copy is
    a cache so the app keeps working with no signal out on the road.
    ===================================================================== */
 function dataRef(uid){ return fb.db.ref(DB_ROOT+'/'+(uid||viewUid)); }
@@ -691,7 +730,11 @@ let cloudT, pulling=false;
 function pushCloud(){
   if(!fb.ready||!session||readOnly) return;
   clearTimeout(cloudT);
-  cloudT=setTimeout(()=>{
+  cloudT=setTimeout(pushNow,600);
+}
+function pushNow(){
+    if(!fb.ready||!session||readOnly) return;
+    unsaved=false;
     /* Firebase rejects the whole write if any value is `undefined`, which used
        to show up as a permanent "Offline" with no clue why. A JSON round-trip
        drops undefined keys so one stray field can't block the whole claim. */
@@ -706,7 +749,6 @@ function pushCloud(){
         console.warn('push failed',e);
         setSync('err','Not saving — '+pushErr);
       });
-  },600);
 }
 function watchCloud(uid){
   if(!fb.ready) return;
@@ -770,8 +812,6 @@ function dropShots(){
   shots.forEach(s=>{ try{ URL.revokeObjectURL(s.url); }catch(e){} });
   shots=[];
 }
-const b64 = blob => new Promise((res,rej)=>{ const r=new FileReader();
-  r.onload=()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(blob); });
 
 /* ---------------- image handling ---------------- */
 async function shrink(file,max=1500,q=.75){
@@ -916,21 +956,19 @@ function editTrip(id){
       <div class="tot" style="margin:2px 0 10px"><span>Trip distance</span><span class="n" id="e_km">0 km</span></div>
       <div class="row">
         <div style="flex:1;min-width:0">
-          <label class="aibtn" style="display:block;text-align:center">✨ Read start
+          <label class="aibtn aioff" style="display:block;text-align:center" onclick="aiReady(event)">✨ Read start
             <input type="file" accept="image/*" style="display:none" onchange="readOdo('start',this)"></label>
           <div class="airesult" id="odo-start"></div>
           <div class="thumbs" id="ph-start"></div>
         </div>
         <div style="flex:1;min-width:0">
-          <label class="aibtn" style="display:block;text-align:center">✨ Read end
+          <label class="aibtn aioff" style="display:block;text-align:center" onclick="aiReady(event)">✨ Read end
             <input type="file" accept="image/*" style="display:none" onchange="readOdo('end',this)"></label>
           <div class="airesult" id="odo-end"></div>
           <div class="thumbs" id="ph-end"></div>
         </div>
       </div>
-      <div class="hint">Photograph the odometer when you set off and again when you get back —
-        each button fills only its own box. Always check the number against the photo,
-        you are signing for it.</div>
+      <div class="hint">Reading the odometer from a photo: ${AI_NOTICE} — type the numbers in.</div>
     </div>
 
     <div class="card">
@@ -1001,47 +1039,21 @@ function rmVisit(i){
 /* =====================================================================
    AI ODOMETER READING
    Reads the number off an odometer photo so the salesman doesn't key it in.
-   The key lives in the Invoice Tracker's appSettings (same project) — the
-   scanner there already works this way.
    ===================================================================== */
-const AI_MODEL = 'claude-opus-5';
-let appSettings = {};
-function watchSettings(){
-  if(!fb.ready) return;
-  fb.db.ref('appSettings').on('value', s=>{ appSettings=s.val()||{}; }, ()=>{});
+const AI_NOTICE = 'Temporarily disabled until moved to a server-side Cloud Function';
+/* TODO: every AI feature here (odometer, receipts, Touch 'n Go) needs the Claude
+   API key, which must not reach the browser. Move the call to a server-side Cloud
+   Function, make askClaude() call it, then set AI_ENABLED to true and remove the
+   "aioff" classes and notices. The prompts, schemas and review screens are ready. */
+const AI_ENABLED = false;
+/* On every scan button: stops the camera / file picker opening while AI is off. */
+function aiReady(ev){
+  if(AI_ENABLED) return;
+  ev.preventDefault();
+  toast(AI_NOTICE);
 }
-function aiKey(){ return appSettings.claudeApiKey || localStorage.getItem('iht_claude_key') || ''; }
-
-/* ---------- shared call ---------- */
 async function askClaude(shotList, prompt, schema, maxTokens){
-  const key=aiKey();
-  if(!key) throw new Error('no-key');
-  const content=[];
-  for(const s of shotList.slice(0,8))
-    content.push({ type:'image', source:{ type:'base64', media_type:s.type, data: await b64(s.blob) } });
-  if(!content.length) throw new Error('No photos to read.');
-  content.push({ type:'text', text:prompt });
-
-  const res=await fetch('https://api.anthropic.com/v1/messages',{
-    method:'POST',
-    headers:{ 'Content-Type':'application/json', 'x-api-key':key,
-              'anthropic-version':'2023-06-01',
-              'anthropic-dangerous-direct-browser-access':'true' },
-    body: JSON.stringify({
-      model: AI_MODEL,
-      max_tokens: maxTokens,
-      output_config:{ effort:'low', format:{ type:'json_schema', schema } },
-      messages:[{ role:'user', content }]
-    })
-  });
-  if(!res.ok){
-    const e=await res.json().catch(()=>({}));
-    throw new Error((e.error&&e.error.message)||('AI service error '+res.status));
-  }
-  const data=await res.json();
-  if(data.stop_reason==='refusal') throw new Error('The AI declined to read this image.');
-  const txt=(data.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('').trim();
-  return JSON.parse(txt);
+  throw new Error(AI_NOTICE);
 }
 
 /* =====================================================================
@@ -1092,10 +1104,6 @@ Read only what is actually printed or written. Do not invent a date or an amount
 async function scanReceipts(cat, inp){
   const added = await takeShots(inp);
   if(!added.length) return;
-  if(!aiKey()){
-    openReview(cat, added.map(()=>({date:defaultDate(),amount:'',description:'',remarks:'',confident:true})), true);
-    return;
-  }
   openScanning(added.length);
   try{
     const parsed = await askClaude(added, receiptPrompt(cat), RECEIPT_SCHEMA, 4000);
@@ -1115,8 +1123,7 @@ async function scanReceipts(cat, inp){
   }catch(err){
     console.error(err);
     closeSheet();
-    if(err.message==='no-key') toast('AI is not set up — enter the details manually');
-    else toast('Could not read it: '+err.message);
+    toast('Could not read it: '+err.message);
     openReview(cat, added.map(()=>({date:defaultDate(),amount:'',description:'',remarks:'',confident:true})), true);
   }
 }
@@ -1233,7 +1240,6 @@ Read only what is printed. Never invent a crossing or an amount. If nothing read
 async function scanTng(inp){
   const added = await takeShots(inp);
   if(!added.length) return;
-  if(!aiKey()){ dropShots(); toast('AI is not set up — key the toll charges in per trip'); return; }
   openScanning(added.length);
   try{
     const parsed = await askClaude(added, TNG_PROMPT, TNG_SCHEMA, 8000);
@@ -1427,10 +1433,6 @@ async function readOdo(which, inp){
   shots=shots.filter(s=>s===shot || s.which!==which);
   drawOdoShots();
 
-  if(!aiKey()){
-    out.innerHTML='<span style="color:var(--warn)">AI is not set up — type the reading in.</span>';
-    return;
-  }
   out.innerHTML='⏳ Reading…';
   try{
     const parsed=await askClaude([shot], ODO_PROMPT, ODO_SCHEMA, 2000);
@@ -1906,32 +1908,7 @@ $('#fMonth').addEventListener('change',e=>{ S.cur=e.target.value; M(); save(); r
 /* =====================================================================
    STARTUP
    ===================================================================== */
-const MGMT_ROLES = ['management'];   // read-only access to everyone's claims
-
-/* Firebase restores its own anonymous user asynchronously, and on a reload the
-   app's session comes back from sessionStorage before that has settled. Reading
-   before then hits rules that require auth != null and fails. So wait for the
-   auth state, and re-establish it if it did not survive. */
-function authSettled(){
-  return new Promise(res=>{
-    let done=false;
-    const un=firebase.auth().onAuthStateChanged(u=>{ if(done) return; done=true; un(); res(u); });
-    setTimeout(()=>{ if(!done){ done=true; res(firebase.auth().currentUser); } }, 4000);
-  });
-}
-async function ensureAuth(){
-  if(!fb.ready) return false;
-  try{
-    if(await authSettled()) return true;
-    await firebase.auth().signInAnonymously();
-    authFail=null;
-    return true;
-  }catch(e){
-    authFail=(e&&(e.code||e.message))||'sign-in failed';
-    console.warn('anonymous auth unavailable:', authFail);
-    return false;
-  }
-}
+const MGMT_ROLES = ['management','admin'];   // read-only access to everyone's claims
 
 async function startApp(){
   $('#auth').classList.add('hidden');
@@ -1944,9 +1921,6 @@ async function startApp(){
   $('#fName').textContent = S.profile.name;
   renderAll();
 
-  await ensureAuth();          // must precede any read, or the rules reject it
-
-  watchSettings();
   watchLists();
 
   if(MGMT_ROLES.includes(session.role)){
@@ -1964,13 +1938,13 @@ async function buildStaffPicker(){
   const sel=$('#fStaff');
   sel.style.display='';
   $('#fName').style.display='none';
-  let users={}, claims={};
-  try{ users =(await fb.users.once('value')).val()||{}; }catch(e){}
-  try{ claims=(await fb.db.ref(DB_ROOT).once('value')).val()||{}; }catch(e){}
-  const others=Object.keys(claims)
-    .filter(uid=>uid!==session.uid)
-    .map(uid=>{ const u=users[uid]||{};
-                return { uid, name:u.salesman||u.name||u.email||uid }; })
+  let staff={};
+  try{ staff=(await fb.staff.once('value')).val()||{}; }
+  catch(e){ toast('Could not load the staff list'); }
+  const others=Object.entries(staff)
+    .filter(([uid,u])=>uid!==session.uid && String(u.role||'').toLowerCase()!=='pending')
+    .map(([uid,u])=>({ uid, name:(u.salesman||u.name||u.email||uid)
+        +(String(u.role||'').toLowerCase()==='suspended'?' (suspended)':'') }))
     .sort((a,b)=>a.name.localeCompare(b.name));
   sel.innerHTML =
     `<option value="${esc(session.uid)}">My claim — ${esc(session.salesman||session.name||'me')}</option>`
@@ -1979,20 +1953,25 @@ async function buildStaffPicker(){
   viewStaff(session.uid);            // land on your own, editable
 }
 function viewStaff(uid){
+  flushSave();                       // while S is still this account's own claim
+  dataRef(session.uid).off();        // own live updates must not land on another's page
   viewUid = uid;
   readOnly = (uid !== session.uid);  // only someone else's claim is locked
   if(!readOnly){
+    /* Put our own data back first: if we have nothing in the cloud yet, the last
+       viewed claim would otherwise stay on screen, now editable as ours. */
+    load(); fillMonths(); renderAll();
     applyReadOnly();
     watchCloud(uid);                 // live sync on your own claim
     return;
   }
-  dataRef(uid).off();
+  applyReadOnly();
   dataRef(uid).once('value').then(s=>{
+    if(viewUid!==uid) return;        // picked someone else meanwhile
     const v=s.val()||{};
     S.profile=v.profile||{name:'',rate:0.40};
     S.months =v.months||{};
     migrate(); M(); fillMonths(); renderAll();
-    applyReadOnly();
   }).catch(()=>toast('Could not load that claim'));
 }
 /* Driven by a body class, not inline styles, so re-renders (switching month,
@@ -2020,17 +1999,44 @@ window.addEventListener('unhandledrejection', e=>{
 
 function boot(){
   initFirebase();
-  const saved=sessionStorage.getItem('iht_claim_session');
-  if(saved){
-    try{ session=JSON.parse(saved); }catch(e){ session=null; }
-  }
-  if(session){ startApp(); }
-  else{
-    /* Not signed in — the login overlay is already covering the app. */
-    load(); fillMonths(); $('#fName').textContent=S.profile.name||''; renderAll();
-    if(!secureOk()) showInsecureHelp();          // say so before they try and fail
+  localStorage.removeItem('iht_claude_key');     // older builds kept an API key here
+  /* The login overlay covers the app until we know who is signed in. */
+  load(); fillMonths(); $('#fName').textContent=S.profile.name||''; renderAll();
+  if(!fb.ready){ authMsg('Firebase failed to load. Check the connection and hard-refresh.'); return; }
+  if(location.protocol==='file:')
+    authMsg('Open this app at its web address — sign-in does not work from a file.');
+  /* Per tab, as before: closing the tab signs out. It also keeps this app's sign-in
+     separate from the Invoice Tracker, which is served from the same origin. */
+  firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
+  firebase.auth().onAuthStateChanged(user=>{
+    if(authBusy) return;                         // doLogin finishes its own sign-in
+    if(session){ if(!user) location.reload(); return; }
+    if(user) restoreSession(user);
     else setTimeout(()=>$('#loginEmail').focus(),200);
-  }
+  });
+}
+/* Page reload: re-read the staff record so a role change or suspension applies.
+   With no signal, fall back to what this tab knew so entries can still be made. */
+async function restoreSession(user){
+  authBusy=true;
+  authMsg('⏳ Loading your account…','wait');
+  try{
+    const u=await readStaff(user.uid);
+    const problem=staffProblem(u);
+    if(problem){
+      sessionStorage.removeItem('iht_claim_session');
+      await firebase.auth().signOut().catch(()=>{});
+      authMsg(problem); return;
+    }
+    setSession(user,u);
+  }catch(e){
+    let saved=null;
+    try{ saved=JSON.parse(sessionStorage.getItem('iht_claim_session')); }catch(_){}
+    if(connected || !saved || saved.uid!==user.uid){ authMsg(authErrorText(e)); return; }
+    session=saved;
+  }finally{ authBusy=false; }
+  authMsg('');
+  await startApp();
 }
 document.getElementById('loginPass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
 boot();

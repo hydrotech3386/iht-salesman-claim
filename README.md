@@ -5,6 +5,11 @@ month, then generate the **Claim Form** and **Daily Mileage Claim** for submissi
 
 **Live:** https://hydrotech3386.github.io/iht-salesman-claim/
 
+> **AI photo reading is temporarily disabled** (odometer, receipts, Touch 'n Go) until it moves to
+> a server-side Cloud Function. Everything can be typed in meanwhile. See
+> [DISABLED-FEATURES.md](https://github.com/hydrotech3386/iht-invoices/blob/main/migration/DISABLED-FEATURES.md).
+> The sections below describe how it works when it is on.
+
 ## How photos are used
 
 Photos are how the app *reads* a receipt or an odometer — they are never a record.
@@ -23,23 +28,26 @@ in the print pack.
 
 ## Signing in
 
-Salesmen use **the same login as the Invoice Tracker** — the app reads the shared
-`invoiceUsers` table on the `iht-invoices` Firebase project, so no new accounts are needed.
-Accounts marked `pending` or `suspended` are refused, same as in the Invoice Tracker.
+Salesmen use **the same login as the Invoice Tracker**: a Firebase Email/Password account on the
+`iht-invoices` project, with their name and role at `/staff/{auth.uid}`. **Forgot password?** on
+the sign-in screen emails a link to set a new one. Accounts are created by an administrator;
+there is no registration in the app. Accounts marked `pending` or `suspended` are refused.
 
 | Role | What they get |
 |---|---|
-| `salesman` (and any other role) | Their own claims, full edit |
-| `management` | A staff picker over everyone's claims, **read-only** |
+| `salesman` (and any other active role) | Their own claims, full edit |
+| `management`, `admin` | The same, plus a staff picker over everyone's claims, **read-only** |
 
-Management sees a read-only banner and no edit controls, but can still print any salesman's
-claim pack. Approval stays on the signed paper form.
+The database rules enforce this: nobody can write another person's claims, and only management
+and admin can read them. Approval stays on the signed paper form.
+
+A sign-in lasts until the browser tab is closed.
 
 ## How data is stored
 
 | What | Where |
 |---|---|
-| Trips, amounts, descriptions | Realtime Database — `salesmanClaims/{uid}` |
+| Trips, amounts, descriptions | Realtime Database — `salesmanClaims/{auth.uid}` |
 | Customer / area / toll / reason suggestions | `salesmanLists` (shared by all salesmen) |
 | Offline cache | `localStorage` on the phone |
 | Photos | **Nowhere** — held in memory during verification, then dropped |
@@ -89,11 +97,9 @@ correct. Staple the original receipts to the printed pack.
 
 ## AI setup
 
-Uses the Claude API key already stored in the Invoice Tracker
-(`appSettings/claudeApiKey` on the same Firebase project) — the invoice scanner uses the
-same key. Model is `claude-opus-5` with a strict JSON schema, called from the browser.
-
-If no key is set, the scan buttons explain that and manual entry carries on as normal.
+Off for now. It used to call the Claude API from the browser with a key every signed-in user could
+read. The prompts, JSON schemas and review screens are still in `index.html`: have `askClaude()`
+call a Cloud Function that holds the key, then set `AI_ENABLED` to `true`.
 
 ## Settings (⚙)
 

@@ -1,3 +1,7 @@
 *.pdf
 *.jpeg
 *.jpg
+node_modules/
+.env
+*.bak
+*.log
