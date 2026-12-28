@@ -5,11 +5,6 @@ month, then generate the **Claim Form** and **Daily Mileage Claim** for submissi
 
 **Live:** https://hydrotech3386.github.io/iht-salesman-claim/
 
-> **AI photo reading is temporarily disabled** (odometer, receipts, Touch 'n Go) until it moves to
-> a server-side Cloud Function. Everything can be typed in meanwhile. See
-> [DISABLED-FEATURES.md](https://github.com/hydrotech3386/iht-invoices/blob/main/migration/DISABLED-FEATURES.md).
-> The sections below describe how it works when it is on.
-
 ## How photos are used
 
 Photos are how the app *reads* a receipt or an odometer — they are never a record.
@@ -20,7 +15,8 @@ Photos are how the app *reads* a receipt or an odometer — they are never a rec
 4. The salesman checks what it read and corrects anything wrong
 5. On confirm, the extracted figures are saved and **the photo is discarded**
 
-Nothing is uploaded and nothing is kept on the phone. The original annotated receipt is
+To be read, a photo is sent through our Cloud Function to the Claude API. The app stores no copy,
+online or on the phone. The original annotated receipt is
 what gets stapled to the printed claim form, exactly as before.
 
 This is why the app needs **no Firebase Storage**, no upload queue, and no attachment pages
@@ -78,8 +74,7 @@ against the trips claimed.
 **Parking / F&E / Others** — tap **📷 Scan receipts**, photograph one or several, and each
 becomes a line on the review screen with its date, amount and description already filled in
 from the receipt and your handwriting. Correct anything, drop anything that isn't a claim,
-then add them all at once. **✎ Enter manually** is always available if the AI can't read it
-or the key isn't configured.
+then add them all at once. **✎ Enter manually** is always available if the AI can't read it.
 
 **Claim** — running summary, then generates both forms.
 
@@ -97,9 +92,16 @@ correct. Staple the original receipts to the printed pack.
 
 ## AI setup
 
-Off for now. It used to call the Claude API from the browser with a key every signed-in user could
-read. The prompts, JSON schemas and review screens are still in `index.html`: have `askClaude()`
-call a Cloud Function that holds the key, then set `AI_ENABLED` to `true`.
+Odometer, receipt and Touch 'n Go scanning all go through one Cloud Function, `claimScanReceipt`,
+which holds the Claude API key. **No key ever reaches the browser.** Only signed-in, active staff can
+use it, up to 10 scans a minute and 100 a day each, counted together with the Invoice Tracker's AI
+features. Model is `claude-opus-5` with a strict JSON schema.
+
+If a scan fails, the app says why and manual entry carries on as normal.
+
+The code, setup and deploy command are in [functions/README.md](functions/README.md). The prompts and
+schemas are in both `index.html` and `functions/prompts.js`; the function uses its own copy, and a
+test fails if the two differ.
 
 ## Settings (⚙)
 
@@ -112,7 +114,8 @@ Hosted on GitHub Pages at `hydrotech3386.github.io`, which is required — the F
 key is restricted to that domain, so the app cannot sign in when opened as a local file.
 See FIREBASE-SETUP.md.
 
-After any change: `git add -A && git commit -m "..." && git push`.
+After any change: `git add -A && git commit -m "..." && git push`. This publishes the page only; the
+scanning function is deployed separately (see [functions/README.md](functions/README.md)).
 
 ## Template note
 
