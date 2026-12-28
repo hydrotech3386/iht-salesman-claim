@@ -544,6 +544,13 @@ function emulatorConfig(){
            app:{ apiKey:'demo-key', projectId:'demo-iht-invoices',
                  databaseURL:'https://demo-iht-invoices-default-rtdb.firebaseio.com' } };
 }
+/* Backend function that emails the reset link (code lives in the iht-invoices
+   repo). The local functions emulator is used only under the rule above. */
+function resetFunctionUrl(){
+  return emulatorConfig()
+    ? 'http://127.0.0.1:5001/demo-iht-invoices/asia-southeast1/sendPasswordReset'
+    : 'https://asia-southeast1-iht-invoices.cloudfunctions.net/sendPasswordReset';
+}
 function initFirebase(){
   try{
     const emu=emulatorConfig();
@@ -644,20 +651,21 @@ async function forgotPassword(){
   const email=$('#loginEmail').value.trim().toLowerCase();
   if(!email){ authMsg('Enter your email address above first, then tap "Forgot password?" again.');
               $('#loginEmail').focus(); return; }
-  if(!fb.ready){ authMsg('Not connected. Hard-refresh the page and try again.'); return; }
   const btn=$('#forgotLink'); btn.disabled=true;
   authMsg('⏳ Sending…','wait');
-  /* Same answer whether or not the account exists, so this cannot be used to
-     find out who works here. */
-  const sent='✓ If '+email+' has an account, a password reset email is on its way. Check your inbox and spam folder.';
   try{
-    await firebase.auth().sendPasswordResetEmail(email);
-    authMsg(sent,'okmsg');
+    const res=await fetch(resetFunctionUrl(), { method:'POST',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({ email }) });
+    if(res.status!==200) throw new Error('HTTP '+res.status);
+    /* Same answer whether or not the account exists, so this cannot be used to
+       find out who works here. */
+    authMsg('✓ If '+email+' has an account, a password reset email is on its way. '+
+            'It can take a minute. Check your inbox and spam folder.','okmsg');
   }catch(e){
-    if(e&&e.code==='auth/user-not-found') authMsg(sent,'okmsg');
-    else authMsg(authErrorText(e));
-  }
-  btn.disabled=false;
+    /* No fallback to Firebase's own reset email: its links arrive already used. */
+    console.warn('password reset request failed', (e&&e.message)||e);
+    authMsg("Couldn't send the reset email. Please contact Daniel.");
+  }finally{ btn.disabled=false; }
 }
 /* =====================================================================
    CONNECTION TEST — checks each link in the chain and names the exact fix

@@ -28,6 +28,9 @@ There is no registration in the app. Either run `migration/migrate.js` in the ih
 with a CSV, or in the Firebase Console add the user under Authentication and then add
 `/staff/{their uid}` with the fields above. They set a password with **Forgot password?**.
 
+**Forgot password?** calls the `sendPasswordReset` function (region `asia-southeast1`, code in the
+iht-invoices repo), which emails the link. That function must be deployed for resets to work.
+
 ## What the rules allow
 
 | Path | Who |
